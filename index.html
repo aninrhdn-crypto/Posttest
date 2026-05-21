@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title>Transpotasi publik di Kecamatan Genteng</title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="data/KelurahanGenteng_1.js"></script>
+        <script src="data/KelurahanPeneleh_2.js"></script>
+        <script src="data/KelurahanKetabang_3.js"></script>
+        <script src="data/KelurahanKapasari_4.js"></script>
+        <script src="data/KelurahanEmbongkaliasin_5.js"></script>
+        <script src="data/Haltehalte_pt_6.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[-7.27140306170194,112.72812679527716],[-7.2467226183259505,112.76933204449392]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var title = new L.Control({'position':'topright'});
+        title.onAdd = function (map) {
+            this._div = L.DomUtil.create('div', 'info');
+            this.update();
+            return this._div;
+        };
+        title.update = function () {
+            this._div.innerHTML = '<h2>Transpotasi publik di Kecamatan Genteng</h2>';
+        };
+        title.addTo(map);
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_Positronretina_0');
+        map.getPane('pane_Positronretina_0').style.zIndex = 400;
+        var layer_Positronretina_0 = L.tileLayer('https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png', {
+            pane: 'pane_Positronretina_0',
+            opacity: 1.0,
+            attribution: '<a href="https://cartodb.com/basemaps/">Map tiles by CartoDB, under CC BY 3.0. Data by OpenStreetMap, under ODbL.</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_Positronretina_0;
+        map.addLayer(layer_Positronretina_0);
+        function pop_KelurahanGenteng_1(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Luas'] !== null ? autolinker.link(String(feature.properties['Luas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanGenteng_1_0() {
+            return {
+                pane: 'pane_KelurahanGenteng_1',
+                opacity: 1,
+                color: 'rgba(237,0,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanGenteng_1');
+        map.getPane('pane_KelurahanGenteng_1').style.zIndex = 401;
+        map.getPane('pane_KelurahanGenteng_1').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanGenteng_1 = new L.geoJson(json_KelurahanGenteng_1, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanGenteng_1',
+            layerName: 'layer_KelurahanGenteng_1',
+            pane: 'pane_KelurahanGenteng_1',
+            onEachFeature: pop_KelurahanGenteng_1,
+            style: style_KelurahanGenteng_1_0,
+        });
+        bounds_group.addLayer(layer_KelurahanGenteng_1);
+        map.addLayer(layer_KelurahanGenteng_1);
+        function pop_KelurahanPeneleh_2(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td class="visible-with-data" id="fid" colspan="2"><strong>fid</strong><br />' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanPeneleh_2_0() {
+            return {
+                pane: 'pane_KelurahanPeneleh_2',
+                opacity: 1,
+                color: 'rgba(3,206,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanPeneleh_2');
+        map.getPane('pane_KelurahanPeneleh_2').style.zIndex = 402;
+        map.getPane('pane_KelurahanPeneleh_2').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanPeneleh_2 = new L.geoJson(json_KelurahanPeneleh_2, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanPeneleh_2',
+            layerName: 'layer_KelurahanPeneleh_2',
+            pane: 'pane_KelurahanPeneleh_2',
+            onEachFeature: pop_KelurahanPeneleh_2,
+            style: style_KelurahanPeneleh_2_0,
+        });
+        bounds_group.addLayer(layer_KelurahanPeneleh_2);
+        map.addLayer(layer_KelurahanPeneleh_2);
+        function pop_KelurahanKetabang_3(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanKetabang_3_0() {
+            return {
+                pane: 'pane_KelurahanKetabang_3',
+                opacity: 1,
+                color: 'rgba(86,255,0,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanKetabang_3');
+        map.getPane('pane_KelurahanKetabang_3').style.zIndex = 403;
+        map.getPane('pane_KelurahanKetabang_3').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanKetabang_3 = new L.geoJson(json_KelurahanKetabang_3, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanKetabang_3',
+            layerName: 'layer_KelurahanKetabang_3',
+            pane: 'pane_KelurahanKetabang_3',
+            onEachFeature: pop_KelurahanKetabang_3,
+            style: style_KelurahanKetabang_3_0,
+        });
+        bounds_group.addLayer(layer_KelurahanKetabang_3);
+        map.addLayer(layer_KelurahanKetabang_3);
+        function pop_KelurahanKapasari_4(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanKapasari_4_0() {
+            return {
+                pane: 'pane_KelurahanKapasari_4',
+                opacity: 1,
+                color: 'rgba(255,136,0,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanKapasari_4');
+        map.getPane('pane_KelurahanKapasari_4').style.zIndex = 404;
+        map.getPane('pane_KelurahanKapasari_4').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanKapasari_4 = new L.geoJson(json_KelurahanKapasari_4, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanKapasari_4',
+            layerName: 'layer_KelurahanKapasari_4',
+            pane: 'pane_KelurahanKapasari_4',
+            onEachFeature: pop_KelurahanKapasari_4,
+            style: style_KelurahanKapasari_4_0,
+        });
+        bounds_group.addLayer(layer_KelurahanKapasari_4);
+        map.addLayer(layer_KelurahanKapasari_4);
+        function pop_KelurahanEmbongkaliasin_5(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanEmbongkaliasin_5_0() {
+            return {
+                pane: 'pane_KelurahanEmbongkaliasin_5',
+                opacity: 1,
+                color: 'rgba(255,0,67,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanEmbongkaliasin_5');
+        map.getPane('pane_KelurahanEmbongkaliasin_5').style.zIndex = 405;
+        map.getPane('pane_KelurahanEmbongkaliasin_5').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanEmbongkaliasin_5 = new L.geoJson(json_KelurahanEmbongkaliasin_5, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanEmbongkaliasin_5',
+            layerName: 'layer_KelurahanEmbongkaliasin_5',
+            pane: 'pane_KelurahanEmbongkaliasin_5',
+            onEachFeature: pop_KelurahanEmbongkaliasin_5,
+            style: style_KelurahanEmbongkaliasin_5_0,
+        });
+        bounds_group.addLayer(layer_KelurahanEmbongkaliasin_5);
+        map.addLayer(layer_KelurahanEmbongkaliasin_5);
+        function pop_Haltehalte_pt_6(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>Nama halte</strong><br />' + (feature.properties['Nama halte'] !== null ? autolinker.link(String(feature.properties['Nama halte']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>Rute halte</strong><br />' + (feature.properties['Rute halte'] !== null ? autolinker.link(String(feature.properties['Rute halte']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>Destinasi halte</strong><br />' + (feature.properties['Destinasi halte'] !== null ? autolinker.link(String(feature.properties['Destinasi halte']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Haltehalte_pt_6_0(feature) {
+            switch(String(feature.properties['Nama halte'])) {
+                case 'Halte Balai Kota':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(44,47,209,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Bambu Runcing':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(210,112,56,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Basra':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(65,208,196,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Cak Durasim A':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(216,240,94,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Cak Durasim B':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(92,153,238,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Embong Kemiri':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(211,74,78,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Embong Malang':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(27,54,209,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Embong Malang 2':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(135,222,180,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Embong Wungu':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(228,218,126,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Genteng Kali A':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(136,206,238,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Genteng Kali B':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(63,42,216,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Gondosuli':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(236,104,161,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Grand City':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(175,123,205,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Gubernur Suryo':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(220,56,193,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Jaksa Agung Suprapto':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(110,215,239,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Jimerto':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(23,232,75,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Kaliasin':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(112,207,95,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Kantor Dinas Pendidikan':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(232,130,161,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Kayoon 1A':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(56,217,226,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Kayoon 1B':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(66,220,63,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Kayoon 2A':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(105,28,238,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Kayoon 2B':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(71,111,211,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Ketabang Ngemplak':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(32,137,223,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte MMPA SIOLA A':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(135,203,46,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Monkasel':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(130,214,185,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Monumen Sudirman':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(134,234,172,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte MPP SIOLA B':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(118,204,53,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Ngemplak':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(179,224,74,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Pangsud':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(226,60,176,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Pemuda':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(23,227,183,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte PMI':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(215,134,52,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Simpang Dukuh':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(223,61,43,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Sindoro':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(218,39,238,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte SIOLA':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(81,221,21,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Slamet':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(219,196,121,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte SMPN 3':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(225,23,137,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Sono Kembang':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(201,16,195,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Sono Kembang 2':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(162,140,231,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Taman Apsari':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(133,35,231,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Taman Prestasi':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(240,166,144,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Tunjungan':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(172,60,206,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Urip Sumoharjo 1':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(222,227,77,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Wuni':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(63,226,82,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Halte Yos Sudarso':
+                    return {
+                pane: 'pane_Haltehalte_pt_6',
+                radius: 6.400000000000002,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(223,153,31,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_Haltehalte_pt_6');
+        map.getPane('pane_Haltehalte_pt_6').style.zIndex = 406;
+        map.getPane('pane_Haltehalte_pt_6').style['mix-blend-mode'] = 'normal';
+        var layer_Haltehalte_pt_6 = new L.geoJson(json_Haltehalte_pt_6, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Haltehalte_pt_6',
+            layerName: 'layer_Haltehalte_pt_6',
+            pane: 'pane_Haltehalte_pt_6',
+            onEachFeature: pop_Haltehalte_pt_6,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_Haltehalte_pt_6_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_Haltehalte_pt_6);
+        map.addLayer(layer_Haltehalte_pt_6);
+        var overlaysTree = [
+            {label: 'Halte — halte_pt<br /><table><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteBalaiKota0.png" /></td><td>Halte Balai Kota</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteBambuRuncing1.png" /></td><td>Halte Bambu Runcing</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteBasra2.png" /></td><td>Halte Basra</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteCakDurasimA3.png" /></td><td>Halte Cak Durasim A</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteCakDurasimB4.png" /></td><td>Halte Cak Durasim B</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteEmbongKemiri5.png" /></td><td>Halte Embong Kemiri</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteEmbongMalang6.png" /></td><td>Halte Embong Malang</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteEmbongMalang27.png" /></td><td>Halte Embong Malang 2</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteEmbongWungu8.png" /></td><td>Halte Embong Wungu</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteGentengKaliA9.png" /></td><td>Halte Genteng Kali A</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteGentengKaliB10.png" /></td><td>Halte Genteng Kali B</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteGondosuli11.png" /></td><td>Halte Gondosuli</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteGrandCity12.png" /></td><td>Halte Grand City</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteGubernurSuryo13.png" /></td><td>Halte Gubernur Suryo</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteJaksaAgungSuprapto14.png" /></td><td>Halte Jaksa Agung Suprapto</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteJimerto15.png" /></td><td>Halte Jimerto</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteKaliasin16.png" /></td><td>Halte Kaliasin</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteKantorDinasPendidikan17.png" /></td><td>Halte Kantor Dinas Pendidikan</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteKayoon1A18.png" /></td><td>Halte Kayoon 1A</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteKayoon1B19.png" /></td><td>Halte Kayoon 1B</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteKayoon2A20.png" /></td><td>Halte Kayoon 2A</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteKayoon2B21.png" /></td><td>Halte Kayoon 2B</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteKetabangNgemplak22.png" /></td><td>Halte Ketabang Ngemplak</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteMMPASIOLAA23.png" /></td><td>Halte MMPA SIOLA A</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteMonkasel24.png" /></td><td>Halte Monkasel</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteMonumenSudirman25.png" /></td><td>Halte Monumen Sudirman</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteMPPSIOLAB26.png" /></td><td>Halte MPP SIOLA B</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteNgemplak27.png" /></td><td>Halte Ngemplak</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HaltePangsud28.png" /></td><td>Halte Pangsud</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HaltePemuda29.png" /></td><td>Halte Pemuda</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HaltePMI30.png" /></td><td>Halte PMI</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteSimpangDukuh31.png" /></td><td>Halte Simpang Dukuh</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteSindoro32.png" /></td><td>Halte Sindoro</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteSIOLA33.png" /></td><td>Halte SIOLA</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteSlamet34.png" /></td><td>Halte Slamet</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteSMPN335.png" /></td><td>Halte SMPN 3</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteSonoKembang36.png" /></td><td>Halte Sono Kembang</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteSonoKembang237.png" /></td><td>Halte Sono Kembang 2</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteTamanApsari38.png" /></td><td>Halte Taman Apsari</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteTamanPrestasi39.png" /></td><td>Halte Taman Prestasi</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteTunjungan40.png" /></td><td>Halte Tunjungan</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteUripSumoharjo141.png" /></td><td>Halte Urip Sumoharjo 1</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteWuni42.png" /></td><td>Halte Wuni</td></tr><tr><td style="text-align: center;"><img src="legend/Haltehalte_pt_6_HalteYosSudarso43.png" /></td><td>Halte Yos Sudarso</td></tr></table>', layer: layer_Haltehalte_pt_6},
+            {label: '<img src="legend/KelurahanEmbongkaliasin_5.png" /> Kelurahan Embong kaliasin', layer: layer_KelurahanEmbongkaliasin_5},
+            {label: '<img src="legend/KelurahanKapasari_4.png" /> Kelurahan Kapasari', layer: layer_KelurahanKapasari_4},
+            {label: '<img src="legend/KelurahanKetabang_3.png" /> Kelurahan Ketabang', layer: layer_KelurahanKetabang_3},
+            {label: '<img src="legend/KelurahanPeneleh_2.png" /> Kelurahan Peneleh', layer: layer_KelurahanPeneleh_2},
+            {label: '<img src="legend/KelurahanGenteng_1.png" /> Kelurahan Genteng', layer: layer_KelurahanGenteng_1},
+            {label: "Positron (retina)", layer: layer_Positronretina_0, radioGroup: 'bm' },]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: false, 
+        });
+        lay.addTo(map);
+		document.addEventListener("DOMContentLoaded", function() {
+            // set new Layers List height which considers toggle icon
+            function newLayersListHeight() {
+                var layerScrollbarElement = document.querySelector('.leaflet-control-layers-scrollbar');
+                if (layerScrollbarElement) {
+                    var layersListElement = document.querySelector('.leaflet-control-layers-list');
+                    var originalHeight = layersListElement.style.height 
+                        || window.getComputedStyle(layersListElement).height;
+                    var newHeight = parseFloat(originalHeight) - 50;
+                    layersListElement.style.height = newHeight + 'px';
+                }
+            }
+            var isLayersListExpanded = true;
+            var controlLayersElement = document.querySelector('.leaflet-control-layers');
+            var toggleLayerControl = document.querySelector('.leaflet-control-layers-toggle');
+            // toggle Collapsed/Expanded and apply new Layers List height
+            toggleLayerControl.addEventListener('click', function() {
+                if (isLayersListExpanded) {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                } else {
+                    controlLayersElement.classList.add('leaflet-control-layers-expanded');
+                }
+                isLayersListExpanded = !isLayersListExpanded;
+                newLayersListHeight()
+            });	
+			// apply new Layers List height if toggle layerstree
+			if (controlLayersElement) {
+				controlLayersElement.addEventListener('click', function(event) {
+					var toggleLayerHeaderPointer = event.target.closest('.leaflet-layerstree-header-pointer span');
+					if (toggleLayerHeaderPointer) {
+						newLayersListHeight();
+					}
+				});
+			}
+            // Collapsed/Expanded at Start to apply new height
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            // Collapsed touch/small screen
+            var isSmallScreen = window.innerWidth < 650;
+            if (isSmallScreen) {
+                setTimeout(function() {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                    isLayersListExpanded = !isLayersListExpanded;
+                }, 500);
+            }  
+        });       
+        setBounds();
+        </script>        
+    </body>
+</html>
